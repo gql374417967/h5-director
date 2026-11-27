@@ -1,0 +1,57 @@
+{
+  "task": "h5-director 免费文本模型接入(方案二: 不用用户key)",
+  "updated": "2026-08-21 12:22:44",
+  "status": "端到端已通过(60s短片+180s长片), 测试数据已清空",
+  "services": {
+    "backend": "9100 —— 无 __main__ 入口, **必须** `python -m uvicorn backend:app --host 127.0.0.1 --port 9100` (cwd h5-director)",
+    "freegate": "9110 —— `python freegate.py` (自带入口)",
+    "frontend": "9000 静态页",
+    "health": "backend GET /api/health | freegate GET /health(含 horde 诊断)"
+  },
+  "frontend_llm_config": {
+    "base_url": "http://127.0.0.1:9110/v1",
+    "model": "free-writer",
+    "api_key": "留空"
+  },
+  "response_shape": "顶层 projectId/title/stage/generator/llmError/storyBible/script/shots/assets/tasks —— 无 episodes 键",
+  "free_source": {
+    "provider": "AI Horde (唯一可用免费文本源, 匿名key=0000000000)",
+    "models_seen": [
+      "aphrodite/TheDrummer/Cydonia-24B-v4.3",
+      "koboldcpp/L3-Super-Nova-RP-8B"
+    ],
+    "latency": "单批 19~45s; 一次到位约 20s, 需续写时 90~101s"
+  },
+  "fixes": {
+    "backend.py": [
+      "SCENE_TARGET_SECONDS=8 + plan_scene_count(上限16) + BEATS 取模, 分镜数随时长变化不写死",
+      "tidy_location(): 模型把整句剧情当 location 时收敛为短地点标签(第一短句+超12字取地点尾名词, 空则'现场')",
+      "接线三处: 正式场景 location、补场 donor_loc、build_shots 内 scene_label 双重兜底",
+      "action_gist(): 同场景后续镜头只取动作短核心并剥离'｜承:…(2/3)'段号, 不再整句复制导致4镜文案雷同"
+    ],
+    "freegate.py": [
+      "SCENE_COUNT_MAX=16",
+      "_META_LINE 元数据清洗 + body 截断到'硬性要求'之前, 防提示词回流进剧本",
+      "_merge_story 改 starts[] 区间切分, 段号越界离线144组全通",
+      "空批次 empty<2 重试, width 降 2",
+      "HORDE_TOTAL_BUDGET_S=95 (L488) + started_all 墙钟: 续写循环超预算即带着已得节拍收工, 避免撞 backend timeout=120 整体回退 template"
+    ]
+  },
+  "verified": {
+    "60s": "gen=llm 20.7s | 8场景 sum=60 | 12镜 action全唯一 | 无元数据泄漏 | 无段号越界 | 地点≤10字 | last_batches=[b1:+8]",
+    "180s": "gen=llm 90.3s | 16场景 sum=180 | 32镜 action全唯一 | 无泄漏/越界 | 地点≤11字 | tasks=64",
+    "cleanup": "storage/projects=0, storage/media=0, storage 体积 0MB, 无 tmp*.ai.py, 无 __pycache__"
+  },
+  "lessons": [
+    "generator=template 且人名被切成'苏晚在暴'这类残句 = 走了模板骨架, 不是 LLM 质量问题",
+    "为提高质量加重试必须配墙钟预算, 否则拖过上游 timeout 反而把已得 LLM 结果全丢",
+    "backend.py 无 __main__: 直接 python backend.py 会 exit 0 无输出, 极易误判为崩溃",
+    "重启前用 Get-NetTCPConnection -LocalPort N -State Listen 取 PID 精确 kill, 禁无条件杀 python"
+  ],
+  "dead_ends": [
+    "pollinations 文本 402",
+    "HF/siliconflow/modelscope/deepseek/zhipu/dashscope/chatanywhere/naga/shuttleai/airforce 需 key",
+    "electronhub/zukijourney CF 盾",
+    "本机无 ollama"
+  ]
+}

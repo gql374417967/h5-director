@@ -1,0 +1,35 @@
+# Byte-compiled / optimized / virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+python_embed/
+
+# Runtime state, logs, secrets & temporary files
+.runtime/
+*.log
+.env
+.env.*
+.tmp*
+tmp*
+
+# Build / release packages & local bundled FFmpeg binaries
+dist/
+ffmpeg/
+
+# Local user dramas, generated media, job queues & SQLite indexes
+# (Only keep prewarmed zero-copyright BGM & physical SFX in storage/bgm/*.mp3)
+storage/*
+!storage/bgm/
+storage/bgm/*
+!storage/bgm/*.mp3
+storage/bgm/.tmp*
+
+# OS & IDE metadata
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+.openidea/
